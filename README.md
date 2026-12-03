@@ -3,10 +3,13 @@
 A handwritten-digit classifier built from scratch in plain Python, following Andrej
 Karpathy's [micrograd](https://www.youtube.com/watch?v=VMj-3S1tku0) series.
 
-**Written by hand, without AI.** Nothing here is generated — the autograd engine and the
-network were typed out while working through the series, which is the whole point of the
-exercise. There is also no machine learning framework: no PyTorch, no TensorFlow, not even
-NumPy for the maths. `scikit-learn` appears exactly once, to download MNIST.
+**Written by hand, without AI.** The autograd engine and the network were typed out while
+working through the series — none of that is generated, which is the whole point of the
+exercise. For the record: later fixes to the training loop, and this README, were
+AI-assisted.
+
+There is also no machine learning framework: no PyTorch, no TensorFlow, not even NumPy for
+the maths. `scikit-learn` appears exactly once, to download MNIST.
 
 ## What's in it
 
