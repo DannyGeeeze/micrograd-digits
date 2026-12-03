@@ -146,7 +146,7 @@ def make_target(label):
 
 if __name__ == "__main__":
     for k in range(200):
-    # forward pass
+        # forward pass
         ypred = [n(x) for x in xs]
         loss = Value(0.0)
         for label, outputs in zip(ys, ypred):
@@ -154,16 +154,16 @@ if __name__ == "__main__":
             for out, t in zip(outputs, target):
                 loss += (out - t)**2
 
-    # backward pass
-    for p in n.parameters():
-        p.grad = 0.0
-    loss.backward()
+        # backward pass
+        for p in n.parameters():
+            p.grad = 0.0
+        loss.backward()
 
-    # update
-    for p in n.parameters():
-        p.data += -0.01 * p.grad
+        # update
+        for p in n.parameters():
+            p.data += -0.01 * p.grad
 
-    print(k, loss.data)
+        print(k, loss.data)
 
     def predict(x):
         outputs = n(x)
