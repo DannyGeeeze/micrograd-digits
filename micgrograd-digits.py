@@ -128,11 +128,21 @@ class MLP:
     def parameters(self):
         return [p for layer in self.layers for p in layer.parameters()]
 
-xs = [] # list of inputs
-ys = []
-for i in range(20):
-    xs.append(X[i].tolist())
-    ys.append(int(y[i]))
+# MNIST rows 0..TRAIN_N are what we learn from; the next TEST_N are held back so the
+# accuracy below is measured on digits the network has never been shown.
+TRAIN_N = 1000
+TEST_N = 500
+BATCH = 16      # examples per gradient step
+STEPS = 400     # gradient steps
+LR = 0.05
+
+random.seed(1337)
+
+xs = [X[i].tolist() for i in range(TRAIN_N)]
+ys = [int(y[i]) for i in range(TRAIN_N)]
+xs_test = [X[i].tolist() for i in range(TRAIN_N, TRAIN_N + TEST_N)]
+ys_test = [int(y[i]) for i in range(TRAIN_N, TRAIN_N + TEST_N)]
+
 n = MLP(196, [16, 10])
 
 def make_target(label):
@@ -144,15 +154,39 @@ def make_target(label):
             target.append(-1.0)
     return target
 
+
+def predict(x):
+    outputs = n(x)
+    best = 0
+    for i in range(10):
+        if outputs[i].data > outputs[best].data:
+            best = i
+    return best
+
+
+def accuracy(inputs, labels):
+    correct = 0
+    for x, label in zip(inputs, labels):
+        if predict(x) == label:
+            correct += 1
+    return correct
+
+
 if __name__ == "__main__":
-    for k in range(200):
+    # Full batch over 1000 images would mean 1000 forward passes per step, and this
+    # autograd works one scalar at a time — so each step samples a small batch
+    # instead. The loss is averaged over the batch, which keeps the gradient the same
+    # size whatever BATCH is set to, so LR does not have to be retuned alongside it.
+    for k in range(STEPS):
+        batch = random.sample(range(TRAIN_N), BATCH)
+
         # forward pass
-        ypred = [n(x) for x in xs]
         loss = Value(0.0)
-        for label, outputs in zip(ys, ypred):
-            target = make_target(label)
-            for out, t in zip(outputs, target):
+        for i in batch:
+            target = make_target(ys[i])
+            for out, t in zip(n(xs[i]), target):
                 loss += (out - t)**2
+        loss = loss * (1.0 / BATCH)
 
         # backward pass
         for p in n.parameters():
@@ -161,26 +195,12 @@ if __name__ == "__main__":
 
         # update
         for p in n.parameters():
-            p.data += -0.01 * p.grad
+            p.data += -LR * p.grad
 
-        print(k, loss.data)
+        if k % 20 == 0 or k == STEPS - 1:
+            print(f"step {k:4d}  loss {loss.data:.4f}")
 
-    def predict(x):
-        outputs = n(x)
-        best = 0
-        for i in range(10):
-            if outputs[i].data > outputs[best].data:
-                best = i
-        return best
-
-    correct = 0
-    for x, label in zip(xs, ys):
-        if predict(x) == label:
-            correct += 1
-    print("train:", correct, "/", len(xs))
-
-    correct = 0
-    for i in range(1000, 1100):
-        if predict(X[i].tolist()) == int(y[i]):
-            correct += 1
-    print("test:", correct, "/ 100")
+    train_hits = accuracy(xs[:TEST_N], ys[:TEST_N])
+    test_hits = accuracy(xs_test, ys_test)
+    print(f"train: {train_hits} / {TEST_N}")
+    print(f"test:  {test_hits} / {TEST_N}")
